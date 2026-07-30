@@ -11,7 +11,7 @@ export const createRefund = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'paymentId, amount, and orderId are required' });
     }
 
-    const refund = await refundService.createRefund(paymentId, amount, orderId, reason || 'Customer requested refund');
+    const refund = await refundService.processRefund(orderId);
     
     res.status(200).json({ success: true, refund });
   } catch (error: any) {

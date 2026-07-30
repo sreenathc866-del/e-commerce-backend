@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { AnyZodObject, ZodError } from 'zod';
+import { ZodTypeAny, ZodError } from 'zod';
 
-export const validateRequest = (schema: AnyZodObject) => {
+export const validateRequest = (schema: ZodTypeAny) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       await schema.parseAsync({
@@ -14,7 +14,7 @@ export const validateRequest = (schema: AnyZodObject) => {
       if (error instanceof ZodError) {
         return res.status(400).json({
           error: 'Invalid input',
-          details: (error.errors || error.issues || []).map((e: any) => ({ path: e.path.join('.'), message: e.message }))
+          details: (error.issues || []).map((e: any) => ({ path: e.path.join('.'), message: e.message }))
         });
       }
       return res.status(500).json({ error: 'Internal Server Error during validation' });

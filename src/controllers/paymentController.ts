@@ -50,7 +50,7 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       const itemGross = (dbProduct.price as number) * item.quantity;
       grossAmount += itemGross;
 
-      const vendorId = Array.isArray(dbProduct.shops) ? dbProduct.shops[0]?.vendor_id : dbProduct.shops?.vendor_id;
+      const vendorId = Array.isArray(dbProduct.shops) ? (dbProduct.shops[0] as any)?.vendor_id : (dbProduct.shops as any)?.vendor_id;
       
       // Calculate 95% for vendor, 5% for platform (can be from .env)
       const commissionPercentage = Number(process.env.PLATFORM_COMMISSION_PERCENTAGE || 5);
@@ -196,7 +196,7 @@ export const verifyPayment = async (req: Request, res: Response): Promise<void> 
 
     if (orderItems && !fetchItemsError) {
        for (const item of orderItems) {
-         const vendorId = Array.isArray(item.shops) ? item.shops[0]?.vendor_id : item.shops?.vendor_id;
+         const vendorId = Array.isArray(item.shops) ? (item.shops[0] as any)?.vendor_id : (item.shops as any)?.vendor_id;
          if (vendorId) {
            await walletService.creditVendor(
              vendorId, 
