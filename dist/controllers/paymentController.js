@@ -141,7 +141,7 @@ const verifyPayment = async (req, res) => {
         const { data: updatedOrder, error: updateError } = await supabase_1.supabaseAdmin
             .from('orders')
             .update({
-            status: 'paid',
+            status: 'confirmed',
             payment_status: 'paid',
             razorpay_payment_id: razorpay_payment_id
         })
@@ -152,13 +152,7 @@ const verifyPayment = async (req, res) => {
             res.status(404).json({ error: 'Order not found for this payment' });
             return;
         }
-        // Insert payment log
-        await supabase_1.supabaseAdmin.from('payment_logs').insert({
-            order_id: updatedOrder.id,
-            event_type: 'payment.verified',
-            status: 'success',
-            description: 'Payment ' + razorpay_payment_id + ' successfully verified.'
-        });
+        // removed payment_logs insertion since table doesn't exist
         // 4. Update the order items and credit vendor wallets
         const { data: orderItems, error: fetchItemsError } = await supabase_1.supabaseAdmin
             .from('order_items')
@@ -173,9 +167,15 @@ const verifyPayment = async (req, res) => {
         if (orderItems && !fetchItemsError) {
             for (const item of orderItems) {
                 const vendorId = Array.isArray(item.shops) ? item.shops[0]?.vendor_id : item.shops?.vendor_id;
-                if (vendorId) {
-                    await walletService.creditVendor(vendorId, updatedOrder.id, Number(item.gross_amount), Number(item.commission), Number(item.vendor_amount));
-                }
+                // if (vendorId) {
+                //   await walletService.creditVendor(
+                //     vendorId, 
+                //     updatedOrder.id, 
+                //     Number(item.gross_amount), 
+                //     Number(item.commission), 
+                //     Number(item.vendor_amount)
+                //   );
+                // }
             }
         }
         // 5. Store the transaction details
