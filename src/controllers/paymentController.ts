@@ -176,11 +176,13 @@ export const verifyPayment = async (req: Request, res: Response): Promise<void> 
 
     // removed payment_logs insertion since table doesn't exist
 
-    // 4. Update the order items and credit vendor wallets
+    // 4. Update the order items, decrement inventory, and credit vendor wallets
     const { data: orderItems, error: fetchItemsError } = await supabaseAdmin
       .from('order_items')
       .select(`
-        id, 
+        id,
+        product_id,
+        quantity, 
         gross_amount, 
         commission, 
         vendor_amount,
@@ -190,6 +192,21 @@ export const verifyPayment = async (req: Request, res: Response): Promise<void> 
 
     if (orderItems && !fetchItemsError) {
        for (const item of orderItems) {
+         // Decrement inventory
+         const { data: currentInventory } = await supabaseAdmin
+           .from('inventory')
+           .select('stock_quantity')
+           .eq('product_id', item.product_id)
+           .single();
+           
+         if (currentInventory) {
+           const newStock = Math.max(0, currentInventory.stock_quantity - item.quantity);
+           await supabaseAdmin
+             .from('inventory')
+             .update({ stock_quantity: newStock })
+             .eq('product_id', item.product_id);
+         }
+
          const vendorId = Array.isArray(item.shops) ? (item.shops[0] as any)?.vendor_id : (item.shops as any)?.vendor_id;
          // if (vendorId) {
          //   await walletService.creditVendor(
